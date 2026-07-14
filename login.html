@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SheetSight — Sign in</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="login-shell">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <h1>SheetSight</h1>
+          <p>Dashboard Studio</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="control-block">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="control-block">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p id="loginError" class="login-error" role="alert" hidden></p>
+        <button type="submit" class="login-button">Sign in</button>
+      </form>
+
+      <p class="login-hint">Admin uploads sheets &amp; builds dashboards. Users just view them.</p>
+    </div>
+  </div>
+
+  <script src="./auth.js"></script>
+  <script>
+    // If already logged in, skip straight to the right page.
+    const existing = getSession();
+    if (existing) {
+      window.location.href = existing.role === 'admin' ? 'admin.html' : 'user.html';
+    }
+
+    const form = document.getElementById('loginForm');
+    const errorEl = document.getElementById('loginError');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const session = login(username, password);
+
+      if (!session) {
+        errorEl.textContent = 'Incorrect username or password.';
+        errorEl.hidden = false;
+        return;
+      }
+      window.location.href = session.role === 'admin' ? 'admin.html' : 'user.html';
+    });
+  </script>
+</body>
+</html>

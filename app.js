@@ -13,6 +13,50 @@ const sampleRows = [
   { Month: 'Dec 2026', Region: 'Central', Product: 'Dashboards', Revenue: 42100, Orders: 252, Profit: 13630 }
 ];
 
+const SESSION = typeof getSession === 'function' ? getSession() : null;
+const ROLE = document.body.dataset.role || SESSION?.role || 'admin';
+
+/** Saves the current workbook to Realtime Database so any device can pick it up. */
+async function persistDashboardData() {
+  try {
+    await dashboardRef.set({
+      data: JSON.stringify({
+        workbook: state.workbook,
+        activeSheet: state.activeSheet,
+        sourceName: state.sourceName
+      }),
+      savedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error(err);
+    showToast('Could not publish dashboard — check your Firebase connection.');
+  }
+}
+
+/** Reads whatever the admin last published, from Realtime Database. Null if nothing yet. */
+async function loadPersistedDashboardData() {
+  try {
+    const snap = await dashboardRef.once('value');
+    if (!snap.exists()) return null;
+    const raw = snap.val().data;
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    console.error(err);
+    showToast('Could not reach the shared dashboard — check your Firebase connection.');
+    return null;
+  }
+}
+
+/** Shown on the user page before any admin has published a dashboard. */
+function showEmptyState() {
+  els.sourceLabel.textContent = 'No dashboard published yet';
+  els.dashboardTitle.textContent = 'Waiting for the admin to upload a sheet';
+  els.qualityStrip.innerHTML = '';
+  els.kpiGrid.innerHTML = '';
+  els.insights.innerHTML = '<div class="insight">Ask your admin to upload an Excel sheet — your dashboard will appear here automatically once they do.</div>';
+  els.dataTable.innerHTML = '';
+}
+
 const state = {
   workbook: { 'Sample Data': sampleRows },
   activeSheet: 'Sample Data',
@@ -322,22 +366,30 @@ async function handleFile(file) {
   state.category = '';
   state.date = '';
   renderDashboard();
-  showToast('Dashboard generated.');
+  if (ROLE === 'admin') {
+    showToast('Publishing dashboard…');
+    await persistDashboardData();
+    showToast('Dashboard generated and published to users.');
+  } else {
+    showToast('Dashboard generated.');
+  }
 }
 
-els.fileInput.addEventListener('change', (event) => handleFile(event.target.files[0]));
-els.uploadZone.addEventListener('dragover', (event) => {
-  event.preventDefault();
-  els.uploadZone.classList.add('dragging');
-});
-els.uploadZone.addEventListener('dragleave', () => {
-  els.uploadZone.classList.remove('dragging');
-});
-els.uploadZone.addEventListener('drop', (event) => {
-  event.preventDefault();
-  els.uploadZone.classList.remove('dragging');
-  handleFile(event.dataTransfer.files[0]);
-});
+if (els.fileInput && els.uploadZone) {
+  els.fileInput.addEventListener('change', (event) => handleFile(event.target.files[0]));
+  els.uploadZone.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    els.uploadZone.classList.add('dragging');
+  });
+  els.uploadZone.addEventListener('dragleave', () => {
+    els.uploadZone.classList.remove('dragging');
+  });
+  els.uploadZone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    els.uploadZone.classList.remove('dragging');
+    handleFile(event.dataTransfer.files[0]);
+  });
+}
 els.sheetSelect.addEventListener('change', (event) => {
   state.activeSheet = event.target.value;
   state.metric = '';
@@ -356,7 +408,7 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   document.body.classList.toggle('dark');
   renderDashboard();
 });
-document.getElementById('resetSample').addEventListener('click', () => {
+document.getElementById('resetSample')?.addEventListener('click', async () => {
   state.workbook = { 'Sample Data': sampleRows };
   state.activeSheet = 'Sample Data';
   state.sourceName = 'Sample workbook';
@@ -364,7 +416,17 @@ document.getElementById('resetSample').addEventListener('click', () => {
   state.category = 'Region';
   state.date = 'Month';
   renderDashboard();
+  if (ROLE === 'admin') await persistDashboardData();
 });
+
+document.getElementById('logoutBtn')?.addEventListener('click', () => {
+  if (typeof logout === 'function') logout();
+});
+
+const userBadgeEl = document.getElementById('userBadge');
+if (userBadgeEl && SESSION) {
+  userBadgeEl.textContent = `${SESSION.displayName} · ${SESSION.role}`;
+}
 document.getElementById('exportPng').addEventListener('click', async () => {
   if (!window.html2canvas) {
     showToast('Image export library did not load.');
@@ -377,7 +439,35 @@ document.getElementById('exportPng').addEventListener('click', async () => {
   link.click();
 });
 
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   if (window.lucide) lucide.createIcons();
+
+  if (ROLE === 'user') {
+    const persisted = await loadPersistedDashboardData();
+    if (!persisted) {
+      showEmptyState();
+      return;
+    }
+    state.workbook = persisted.workbook;
+    state.activeSheet = persisted.activeSheet && persisted.workbook[persisted.activeSheet]
+      ? persisted.activeSheet
+      : Object.keys(persisted.workbook)[0];
+    state.sourceName = persisted.sourceName || 'Admin workbook';
+    state.metric = '';
+    state.category = '';
+    state.date = '';
+    renderDashboard();
+    return;
+  }
+
+  // Admin: restore their last published workbook if there is one, else sample.
+  const persisted = await loadPersistedDashboardData();
+  if (persisted) {
+    state.workbook = persisted.workbook;
+    state.activeSheet = persisted.activeSheet && persisted.workbook[persisted.activeSheet]
+      ? persisted.activeSheet
+      : Object.keys(persisted.workbook)[0];
+    state.sourceName = persisted.sourceName || 'Restored workbook';
+  }
   renderDashboard();
 });

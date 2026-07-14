@@ -2,126 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SheetSight Dashboard Studio</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="./styles.css">
+  <script src="./auth.js"></script>
+  <script>
+    const session = getSession();
+    if (session) {
+      window.location.replace(session.role === 'admin' ? 'admin.html' : 'user.html');
+    } else {
+      window.location.replace('login.html');
+    }
+  </script>
 </head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Dashboard controls">
-      <div class="brand">
-        <div class="brand-mark">S</div>
-        <div>
-          <h1>SheetSight</h1>
-          <p>Dashboard Studio</p>
-        </div>
-      </div>
-
-      <label class="upload-zone" for="fileInput">
-        <input id="fileInput" type="file" accept=".xlsx,.xls,.csv">
-        <i data-lucide="file-spreadsheet"></i>
-        <span>Drop or select a sheet</span>
-      </label>
-
-      <div class="control-block">
-        <label for="sheetSelect">Sheet</label>
-        <select id="sheetSelect"></select>
-      </div>
-
-      <div class="control-block">
-        <label for="metricSelect">Metric</label>
-        <select id="metricSelect"></select>
-      </div>
-
-      <div class="control-block">
-        <label for="categorySelect">Category</label>
-        <select id="categorySelect"></select>
-      </div>
-
-      <div class="control-block">
-        <label for="dateSelect">Date</label>
-        <select id="dateSelect"></select>
-      </div>
-
-      <div class="control-row">
-        <button class="icon-button" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">
-          <i data-lucide="sun-moon"></i>
-        </button>
-        <button class="icon-button" id="exportPng" title="Export dashboard image" aria-label="Export dashboard image">
-          <i data-lucide="image-down"></i>
-        </button>
-        <button class="icon-button" id="resetSample" title="Load sample data" aria-label="Load sample data">
-          <i data-lucide="refresh-cw"></i>
-        </button>
-      </div>
-    </aside>
-
-    <main class="workspace" id="dashboard">
-      <section class="topbar">
-        <div>
-          <p class="eyebrow" id="sourceLabel">Sample workbook</p>
-          <h2 id="dashboardTitle">Revenue Operations Dashboard</h2>
-        </div>
-        <div class="quality-strip" id="qualityStrip"></div>
-      </section>
-
-      <section class="kpi-grid" id="kpiGrid" aria-label="Key metrics"></section>
-
-      <section class="dashboard-grid">
-        <div class="panel panel-wide">
-          <div class="panel-head">
-            <h3>Trend</h3>
-            <button class="icon-button compact" id="trendMode" title="Switch trend mode" aria-label="Switch trend mode">
-              <i data-lucide="line-chart"></i>
-            </button>
-          </div>
-          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Category Mix</h3>
-            <i data-lucide="pie-chart"></i>
-          </div>
-          <div class="chart-wrap"><canvas id="mixChart"></canvas></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Top Segments</h3>
-            <i data-lucide="bar-chart-3"></i>
-          </div>
-          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
-        </div>
-
-        <div class="panel insights-panel">
-          <div class="panel-head">
-            <h3>Insights</h3>
-            <i data-lucide="sparkles"></i>
-          </div>
-          <div id="insights" class="insights"></div>
-        </div>
-
-        <div class="panel panel-wide table-panel">
-          <div class="panel-head">
-            <h3>Data Preview</h3>
-            <i data-lucide="table-2"></i>
-          </div>
-          <div class="table-wrap">
-            <table id="dataTable"></table>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="./app.js"></script>
-</body>
+<body></body>
 </html>
